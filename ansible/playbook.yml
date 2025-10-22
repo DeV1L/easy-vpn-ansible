@@ -1,0 +1,12 @@
+---
+- name: Provision Debian/Ubuntu VPS
+  hosts: all
+  become: yes
+  tasks:
+    - name: Include server_init role
+      ansible.builtin.include_role:
+        name: server_init
+
+    - name: Include wireguard_server role
+      ansible.builtin.include_role:
+        name: wireguard_server

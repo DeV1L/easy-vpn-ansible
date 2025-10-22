@@ -1,0 +1,5 @@
+---
+wireguard_port: 51820
+wireguard_vpn_subnet: "10.0.0.0/24"
+wireguard_dns_servers: "1.1.1.1, 8.8.8.8"
+wireguard_client_name: "client1"
