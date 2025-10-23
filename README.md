@@ -26,10 +26,26 @@ This project provides Ansible playbooks to set up a Debian/Ubuntu VPS with basic
 
     Replace `your_vps_ip_address` and `your_ssh_username` with your actual VPS IP and SSH username.
 
-3.  **Run the playbook:**
+3.  **Run the installation tasks:**
+
+    This will install all the necessary packages on the server.
 
     ```bash
-    ansible-playbook -i inventory.ini playbook.yml
+    ansible-playbook -i inventory.ini playbook.yml --tags "install"
+    ```
+
+4.  **Run the configuration tasks:**
+
+    This will configure the services. You can run this step with the `--check` flag for a dry run.
+
+    ```bash
+    ansible-playbook -i inventory.ini playbook.yml --tags "configure"
+    ```
+
+    For a dry run:
+
+    ```bash
+    ansible-playbook -C -D -i inventory.ini playbook.yml --tags "configure"
     ```
 
 ## Roles

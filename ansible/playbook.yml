@@ -2,11 +2,32 @@
 - name: Provision Debian/Ubuntu VPS
   hosts: all
   become: yes
+
+  pre_tasks:
+    - name: Configure DNS resolver
+      ansible.builtin.copy:
+        content: "nameserver 8.8.8.8\n"
+        dest: /etc/resolv.conf
+      tags:
+        - install
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: yes
+      tags:
+        - install
+
   tasks:
     - name: Include server_init role
       ansible.builtin.include_role:
         name: server_init
+      tags:
+        - install
+        - configure
 
     - name: Include wireguard_server role
       ansible.builtin.include_role:
         name: wireguard_server
+      tags:
+        - install
+        - configure

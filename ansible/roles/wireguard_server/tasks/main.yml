@@ -7,66 +7,92 @@
       - resolvconf
     state: present
     update_cache: yes
+  tags:
+    - install
 
 - name: Generate WireGuard server private key
   ansible.builtin.command: wg genkey
   register: server_private_key_output
   changed_when: false
+  tags:
+    - configure
 
 - name: Save WireGuard server private key to file
   ansible.builtin.copy:
     content: "{{ server_private_key_output.stdout }}"
     dest: /etc/wireguard/server_private_key
     mode: '0600'
+  tags:
+    - configure
 
 - name: Generate WireGuard server public key
   ansible.builtin.command: echo "{{ server_private_key_output.stdout }}" | wg pubkey
   register: server_public_key_output
   changed_when: false
+  tags:
+    - configure
 
 - name: Save WireGuard server public key to file
   ansible.builtin.copy:
     content: "{{ server_public_key_output.stdout }}"
     dest: /etc/wireguard/server_public_key
     mode: '0644'
+  tags:
+    - configure
 
 - name: Generate WireGuard client private key
   ansible.builtin.command: wg genkey
   register: client_private_key_output
   changed_when: false
+  tags:
+    - configure
 
 - name: Save WireGuard client private key to file
   ansible.builtin.copy:
     content: "{{ client_private_key_output.stdout }}"
     dest: /etc/wireguard/client_private_key
     mode: '0600'
+  tags:
+    - configure
 
 - name: Generate WireGuard client public key
   ansible.builtin.command: echo "{{ client_private_key_output.stdout }}" | wg pubkey
   register: client_public_key_output
   changed_when: false
+  tags:
+    - configure
 
 - name: Save WireGuard client public key to file
   ansible.builtin.copy:
     content: "{{ client_public_key_output.stdout }}"
     dest: /etc/wireguard/client_public_key
     mode: '0644'
+  tags:
+    - configure
 
 - name: Set server private key fact
   ansible.builtin.set_fact:
     wg_server_private_key: "{{ server_private_key_output.stdout }}"
+  tags:
+    - configure
 
 - name: Set server public key fact
   ansible.builtin.set_fact:
     wg_server_public_key: "{{ server_public_key_output.stdout }}"
+  tags:
+    - configure
 
 - name: Set client private key fact
   ansible.builtin.set_fact:
     wg_client_private_key: "{{ client_private_key_output.stdout }}"
+  tags:
+    - configure
 
 - name: Set client public key fact
   ansible.builtin.set_fact:
     wg_client_public_key: "{{ client_public_key_output.stdout }}"
+  tags:
+    - configure
 
 - name: Configure WireGuard server
   ansible.builtin.template:
@@ -76,12 +102,16 @@
     group: root
     mode: '0600'
   notify: Restart wg-quick@wg0
+  tags:
+    - configure
 
 - name: Enable and start WireGuard service
   ansible.builtin.systemd:
     name: wg-quick@wg0
     state: started
     enabled: yes
+  tags:
+    - configure
 
 - name: Print client configuration
   ansible.builtin.debug:
@@ -95,3 +125,5 @@
       PublicKey = {{ wg_server_public_key }}
       Endpoint = {{ ansible_host }}:{{ wireguard_port }}
       AllowedIPs = 0.0.0.0/0
+  tags:
+    - configure
