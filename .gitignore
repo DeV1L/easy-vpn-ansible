@@ -1,0 +1,20 @@
+# Ansible specific files
+*.retry
+*.log
+*.tmp
+vault_password.txt
+
+# Python compiled files
+*.pyc
+__pycache__/
+
+# Sensitive data and credentials
+*.pem
+*.key
+group_vars/all/vault.yml.unencrypted # Example if you keep unencrypted versions locally
+
+# Editor and OS generated files
+.DS_Store
+*~
+#*#
+Thumbs.db
