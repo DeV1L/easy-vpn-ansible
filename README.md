@@ -74,6 +74,14 @@ After running the configuration tasks, the client configuration file and QR code
 - `peer1.conf` - WireGuard client configuration file
 - `peer1.png` - QR code for easy mobile client setup
 
+### Firewall Configuration
+
+The WireGuard server role automatically configures the firewall to allow incoming UDP traffic on the WireGuard port (default: 51820). It uses existing firewall tools without installing additional packages:
+
+- **UFW**: If UFW is already installed, it will be enabled and configured
+- **iptables**: If UFW is not available but iptables is present, the port will be opened via iptables
+- The role checks if the port is already open before making changes
+
 #### Configuration Variables
 
 The following variables in `ansible/group_vars/all.yml` are used to configure the WireGuard container:

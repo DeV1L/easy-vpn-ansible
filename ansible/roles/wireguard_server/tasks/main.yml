@@ -7,6 +7,82 @@
   tags:
     - configure
 
+- name: Check if UFW is available
+  ansible.builtin.command:
+    cmd: which ufw
+  register: ufw_available
+  changed_when: false
+  ignore_errors: yes
+  tags:
+    - configure
+
+- name: Check if iptables is available
+  ansible.builtin.command:
+    cmd: which iptables
+  register: iptables_available
+  changed_when: false
+  ignore_errors: yes
+  tags:
+    - configure
+
+- name: Open WireGuard port with UFW if available
+  block:
+    - name: Check if UFW is enabled
+      ansible.builtin.shell: |
+        sudo ufw status | grep -q "Status: active"
+      register: ufw_enabled
+      changed_when: false
+      ignore_errors: yes
+      tags:
+        - configure
+
+    - name: Enable UFW if not enabled
+      ansible.builtin.shell: |
+        sudo ufw --force enable
+      when: ufw_enabled is failed
+      tags:
+        - configure
+
+    - name: Check if WireGuard port is already open in UFW
+      ansible.builtin.shell: |
+        sudo ufw status | grep "{{ wireguard_port }}/udp"
+      register: ufw_port_check
+      changed_when: false
+      ignore_errors: yes
+      tags:
+        - configure
+
+    - name: Open WireGuard port in UFW
+      ansible.builtin.shell: |
+        sudo ufw allow "{{ wireguard_port }}/udp"
+      when: ufw_port_check is failed
+      tags:
+        - configure
+  when: ufw_available is succeeded
+  tags:
+    - configure
+
+- name: Open WireGuard port with iptables if available
+  block:
+    - name: Check if WireGuard port is already open in iptables
+      ansible.builtin.shell: |
+        sudo iptables -L INPUT -n | grep ":{{ wireguard_port }}" || sudo iptables -L | grep "{{ wireguard_port }}"
+      register: iptables_port_check
+      changed_when: false
+      ignore_errors: yes
+      tags:
+        - configure
+
+    - name: Open WireGuard port in iptables
+      ansible.builtin.shell: |
+        sudo iptables -A INPUT -p udp --dport {{ wireguard_port }} -j ACCEPT
+      when: iptables_port_check is failed
+      tags:
+        - configure
+  when: iptables_available is succeeded and ufw_available is failed
+  tags:
+    - configure
+
 - name: Run linuxserver/wireguard container
   community.docker.docker_container:
     name: wireguard
@@ -35,19 +111,6 @@
   tags:
     - configure
 
-# - name: Check wireguard container logs
-#   ansible.builtin.shell: docker logs wireguard
-#   register: wg_logs
-#   changed_when: false
-#   tags:
-#     - configure
-
-# - name: Print wireguard container logs
-#   ansible.builtin.debug:
-#     var: wg_logs.stdout
-#   tags:
-#     - configure
-
 - name: Wait for client config to be generated
   ansible.builtin.wait_for:
     path: "{{ wireguard_config_dir }}/peer_{{ wireguard_client_name }}/peer_{{ wireguard_client_name }}.conf"
@@ -61,12 +124,6 @@
   register: client_config_file
   tags:
     - configure
-
-# - name: Print client configuration
-#   ansible.builtin.debug:
-#     msg: "{{ client_config_file['content'] | b64decode }}"
-#   tags:
-#     - configure
 
 - name: Save client configuration to local file
   ansible.builtin.copy:
