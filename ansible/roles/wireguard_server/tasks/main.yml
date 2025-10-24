@@ -35,18 +35,18 @@
   tags:
     - configure
 
-- name: Check wireguard container logs
-  ansible.builtin.shell: docker logs wireguard
-  register: wg_logs
-  changed_when: false
-  tags:
-    - configure
+# - name: Check wireguard container logs
+#   ansible.builtin.shell: docker logs wireguard
+#   register: wg_logs
+#   changed_when: false
+#   tags:
+#     - configure
 
-- name: Print wireguard container logs
-  ansible.builtin.debug:
-    var: wg_logs.stdout
-  tags:
-    - configure
+# - name: Print wireguard container logs
+#   ansible.builtin.debug:
+#     var: wg_logs.stdout
+#   tags:
+#     - configure
 
 - name: Wait for client config to be generated
   ansible.builtin.wait_for:
@@ -62,11 +62,11 @@
   tags:
     - configure
 
-- name: Print client configuration
-  ansible.builtin.debug:
-    msg: "{{ client_config_file['content'] | b64decode }}"
-  tags:
-    - configure
+# - name: Print client configuration
+#   ansible.builtin.debug:
+#     msg: "{{ client_config_file['content'] | b64decode }}"
+#   tags:
+#     - configure
 
 - name: Save client configuration to local file
   ansible.builtin.copy:
