@@ -30,3 +30,11 @@
         name: wireguard_server
       tags:
         - configure
+        - wireguard
+
+    - name: Include vless_reality role
+      ansible.builtin.include_role:
+        name: vless_reality
+      tags:
+        - configure
+        - vless

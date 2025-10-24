@@ -7,3 +7,5 @@ wireguard_config_dir: "/etc/wireguard-docker"
 puid: 1000
 pgid: 1000
 tz: "Etc/UTC"
+
+vless_reality_sni: "www.microsoft.com"
