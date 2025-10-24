@@ -70,6 +70,10 @@ This role sets up a WireGuard VPN server using the `linuxserver/wireguard` Docke
 
 **Note:** The WireGuard container generates client configuration files with the naming pattern `peer_{{ client_name }}/peer_{{ client_name }}.conf`.
 
+After running the configuration tasks, the client configuration file and QR code will be saved locally in the `ansible/client_configs/` directory:
+- `peer1.conf` - WireGuard client configuration file
+- `peer1.png` - QR code for easy mobile client setup
+
 #### Configuration Variables
 
 The following variables in `ansible/group_vars/all.yml` are used to configure the WireGuard container:
