@@ -1,6 +1,6 @@
 # Easy-VPN
 
-This project provides Ansible playbooks to set up a Debian/Ubuntu VPS with basic server initialization and a WireGuard VPN server.
+This project provides Ansible playbooks to set up a Debian/Ubuntu VPS with basic server initialization and a WireGuard VPN server running in a Docker container.
 
 ## Getting Started
 
@@ -17,7 +17,13 @@ This project provides Ansible playbooks to set up a Debian/Ubuntu VPS with basic
     cd ansible
     ```
 
-2.  **Create an inventory file** (e.g., `inventory.ini`) with your VPS details:
+2.  **Install Ansible collections:**
+
+    ```bash
+    ansible-galaxy collection install -r collections/requirements.yml
+    ```
+
+3.  **Create an inventory file** (e.g., `inventory.ini`) with your VPS details:
 
     ```ini
     [vps]
@@ -26,10 +32,26 @@ This project provides Ansible playbooks to set up a Debian/Ubuntu VPS with basic
 
     Replace `your_vps_ip_address` and `your_ssh_username` with your actual VPS IP and SSH username.
 
-3.  **Run the playbook:**
+4.  **Run the installation tasks:**
+
+    This will install all the necessary packages on the server, including Docker.
 
     ```bash
-    ansible-playbook -i inventory.ini playbook.yml
+    ansible-playbook -i inventory.ini playbook.yml --tags "install"
+    ```
+
+5.  **Run the configuration tasks:**
+
+    This will configure the services and start the WireGuard Docker container. You can run this step with the `--check` flag for a dry run.
+
+    ```bash
+    ansible-playbook -i inventory.ini playbook.yml --tags "configure"
+    ```
+
+    For a dry run:
+
+    ```bash
+    ansible-playbook -C -D -i inventory.ini playbook.yml --tags "configure"
     ```
 
 ## Roles
@@ -44,4 +66,19 @@ This role performs basic server setup and installs the following packages:
 
 ### `wireguard_server`
 
-This role sets up a WireGuard VPN server, generates server and client keys, configures the server, enables IP forwarding, and prints the client configuration to the console. It uses variables defined in `ansible/group_vars/all.yml` for configurable options like port, VPN subnet, and DNS servers.
+This role sets up a WireGuard VPN server using the `linuxserver/wireguard` Docker image. It creates a configuration directory on the host, runs the container, and prints the client configuration to the console. It uses variables defined in `ansible/group_vars/all.yml` for configuration.
+
+**Note:** The WireGuard container generates client configuration files with the naming pattern `peer_{{ client_name }}/peer_{{ client_name }}.conf`.
+
+#### Configuration Variables
+
+The following variables in `ansible/group_vars/all.yml` are used to configure the WireGuard container:
+
+- `wireguard_port`: The UDP port for the WireGuard server (default: `51820`).
+- `wireguard_vpn_subnet`: The VPN subnet (default: `10.13.13.0/24`).
+- `wireguard_dns_servers`: DNS servers for the VPN clients (default: `1.1.1.1`).
+- `wireguard_client_name`: The name of the client peer to be created (default: `peer1`).
+- `wireguard_config_dir`: The directory on the host to store the WireGuard configuration (default: `/etc/wireguard-docker`).
+- `puid`: The user ID to run the container as (default: `1000`).
+- `pgid`: The group ID to run the container as (default: `1000`).
+- `tz`: The timezone for the container (default: `Etc/UTC`).

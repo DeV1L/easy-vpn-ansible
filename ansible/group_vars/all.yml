@@ -1,5 +1,9 @@
 ---
 wireguard_port: 51820
-wireguard_vpn_subnet: "10.0.0.0/24"
-wireguard_dns_servers: "1.1.1.1, 8.8.8.8"
-wireguard_client_name: "client1"
+wireguard_vpn_subnet: "10.13.13.0/24"
+wireguard_dns_servers: "1.1.1.1"
+wireguard_client_name: "peer1"
+wireguard_config_dir: "/etc/wireguard-docker"
+puid: 1000
+pgid: 1000
+tz: "Etc/UTC"

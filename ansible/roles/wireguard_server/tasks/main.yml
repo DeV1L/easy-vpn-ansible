@@ -1,97 +1,69 @@
 ---
-- name: Install WireGuard and dependencies
-  ansible.builtin.apt:
-    name:
-      - wireguard
-      - qrencode
-      - resolvconf
-    state: present
-    update_cache: yes
+- name: Create WireGuard config directory
+  ansible.builtin.file:
+    path: "{{ wireguard_config_dir }}"
+    state: directory
+    mode: '0755'
+  tags:
+    - configure
 
-- name: Generate WireGuard server private key
-  ansible.builtin.command: wg genkey
-  register: server_private_key_output
-  changed_when: false
-
-- name: Save WireGuard server private key to file
-  ansible.builtin.copy:
-    content: "{{ server_private_key_output.stdout }}"
-    dest: /etc/wireguard/server_private_key
-    mode: '0600'
-
-- name: Generate WireGuard server public key
-  ansible.builtin.command: echo "{{ server_private_key_output.stdout }}" | wg pubkey
-  register: server_public_key_output
-  changed_when: false
-
-- name: Save WireGuard server public key to file
-  ansible.builtin.copy:
-    content: "{{ server_public_key_output.stdout }}"
-    dest: /etc/wireguard/server_public_key
-    mode: '0644'
-
-- name: Generate WireGuard client private key
-  ansible.builtin.command: wg genkey
-  register: client_private_key_output
-  changed_when: false
-
-- name: Save WireGuard client private key to file
-  ansible.builtin.copy:
-    content: "{{ client_private_key_output.stdout }}"
-    dest: /etc/wireguard/client_private_key
-    mode: '0600'
-
-- name: Generate WireGuard client public key
-  ansible.builtin.command: echo "{{ client_private_key_output.stdout }}" | wg pubkey
-  register: client_public_key_output
-  changed_when: false
-
-- name: Save WireGuard client public key to file
-  ansible.builtin.copy:
-    content: "{{ client_public_key_output.stdout }}"
-    dest: /etc/wireguard/client_public_key
-    mode: '0644'
-
-- name: Set server private key fact
-  ansible.builtin.set_fact:
-    wg_server_private_key: "{{ server_private_key_output.stdout }}"
-
-- name: Set server public key fact
-  ansible.builtin.set_fact:
-    wg_server_public_key: "{{ server_public_key_output.stdout }}"
-
-- name: Set client private key fact
-  ansible.builtin.set_fact:
-    wg_client_private_key: "{{ client_private_key_output.stdout }}"
-
-- name: Set client public key fact
-  ansible.builtin.set_fact:
-    wg_client_public_key: "{{ client_public_key_output.stdout }}"
-
-- name: Configure WireGuard server
-  ansible.builtin.template:
-    src: wg0.conf.j2
-    dest: /etc/wireguard/wg0.conf
-    owner: root
-    group: root
-    mode: '0600'
-  notify: Restart wg-quick@wg0
-
-- name: Enable and start WireGuard service
-  ansible.builtin.systemd:
-    name: wg-quick@wg0
+- name: Run linuxserver/wireguard container
+  community.docker.docker_container:
+    name: wireguard
+    image: linuxserver/wireguard
     state: started
-    enabled: yes
+    restart_policy: unless-stopped
+    capabilities:
+      - NET_ADMIN
+      - SYS_MODULE
+    sysctls:
+      net.ipv4.conf.all.src_valid_mark: "1"
+    ports:
+      - "{{ wireguard_port }}:{{ wireguard_port }}/udp"
+    volumes:
+      - "{{ wireguard_config_dir }}:/config"
+      - "/lib/modules:/lib/modules:ro"
+    env:
+      PUID: "{{ puid | string }}"
+      PGID: "{{ pgid | string }}"
+      TZ: "{{ tz }}"
+      SERVERURL: "{{ ansible_host }}"
+      SERVERPORT: "{{ wireguard_port | string }}"
+      PEERS: "{{ wireguard_client_name }}"
+      PEERDNS: "{{ wireguard_dns_servers }}"
+      INTERNAL_SUBNET: "{{ wireguard_vpn_subnet }}"
+  tags:
+    - configure
+
+- name: Check wireguard container logs
+  ansible.builtin.shell: docker logs wireguard
+  register: wg_logs
+  changed_when: false
+  tags:
+    - configure
+
+- name: Print wireguard container logs
+  ansible.builtin.debug:
+    var: wg_logs.stdout
+  tags:
+    - configure
+
+- name: Wait for client config to be generated
+  ansible.builtin.wait_for:
+    path: "{{ wireguard_config_dir }}/peer_{{ wireguard_client_name }}/peer_{{ wireguard_client_name }}.conf"
+    timeout: 30
+  tags:
+    - configure
+
+- name: Read client config file
+  ansible.builtin.slurp:
+    src: "{{ wireguard_config_dir }}/peer_{{ wireguard_client_name }}/peer_{{ wireguard_client_name }}.conf"
+  register: client_config_file
+  tags:
+    - configure
 
 - name: Print client configuration
   ansible.builtin.debug:
-    msg: |
-      [Interface]
-      PrivateKey = {{ wg_client_private_key }}
-      Address = {{ wireguard_vpn_subnet | ansible.utils.ipaddr('host', 2) }}/32
-      DNS = {{ wireguard_dns_servers }}
-
-      [Peer]
-      PublicKey = {{ wg_server_public_key }}
-      Endpoint = {{ ansible_host }}:{{ wireguard_port }}
-      AllowedIPs = 0.0.0.0/0
+    msg: "{{ client_config_file['content'] | b64decode }}"
+  tags:
+    - configure
