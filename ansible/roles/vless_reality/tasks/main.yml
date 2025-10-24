@@ -78,3 +78,20 @@
   tags:
     - configure
     - vless
+
+- name: Get VLESS client URL from container
+  ansible.builtin.shell:
+    cmd: docker exec xtls-reality cat /opt/xray/config/client_qr.txt
+  register: vless_client_url
+  tags:
+    - configure
+    - vless
+
+- name: Display VLESS client URL
+  ansible.builtin.debug:
+    msg: "Client config: {{ vless_client_url.stdout }}"
+
+
+  tags:
+    - configure
+    - vless
