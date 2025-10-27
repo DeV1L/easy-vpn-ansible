@@ -10,7 +10,10 @@ Packages list:
 - Docker
 
 ## WireGuard server
-The role setup a WireGuard server and prints the client config.
+The role setup a WireGuard server and saves the client config.
+
+## VLESS server
+The role setup a VLESS REALITY server and saves the client config.
 
 # Allowed commands
 You are allowed to execute the following commands.

@@ -4,12 +4,12 @@
   become: yes
 
   pre_tasks:
-    - name: Configure DNS resolver
-      ansible.builtin.copy:
-        content: "nameserver 8.8.8.8\n"
-        dest: /etc/resolv.conf
-      tags:
-        - install
+    # - name: Configure DNS resolver
+    #   ansible.builtin.copy:
+    #     content: "nameserver 8.8.8.8\n"
+    #     dest: /etc/resolv.conf
+    #   tags:
+    #     - install
 
     - name: Update apt cache
       ansible.builtin.apt:
@@ -32,9 +32,9 @@
         - configure
         - wireguard
 
-    - name: Include vless_reality role
+    - name: Include vless_server role
       ansible.builtin.include_role:
-        name: vless_reality
+        name: vless_server
       tags:
         - configure
         - vless

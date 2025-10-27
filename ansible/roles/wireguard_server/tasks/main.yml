@@ -83,10 +83,10 @@
   tags:
     - configure
 
-- name: Run linuxserver/wireguard container
+- name: Run Docker container
   community.docker.docker_container:
     name: wireguard
-    image: linuxserver/wireguard
+    image: "{{ wireguard_docker_image }}"
     state: started
     restart_policy: unless-stopped
     capabilities:
@@ -111,17 +111,28 @@
   tags:
     - configure
 
-- name: Wait for client config to be generated
-  ansible.builtin.wait_for:
-    path: "{{ wireguard_config_dir }}/peer_{{ wireguard_client_name }}/peer_{{ wireguard_client_name }}.conf"
-    timeout: 30
-  tags:
-    - configure
+# - name: Wait for client config to be generated
+#   ansible.builtin.wait_for:
+#     path: "{{ wireguard_config_dir }}/peer_{{ wireguard_client_name }}/peer_{{ wireguard_client_name }}.conf"
+#     timeout: 30
+#   tags:
+#     - configure
 
 - name: Read client config file
   ansible.builtin.slurp:
     src: "{{ wireguard_config_dir }}/peer_{{ wireguard_client_name }}/peer_{{ wireguard_client_name }}.conf"
   register: client_config_file
+  tags:
+    - configure
+
+- name: Create local client_configs directory
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/client_configs/wireguard"
+    state: directory
+    mode: '0755'
+  delegate_to: localhost
+  run_once: true
+  become: no
   tags:
     - configure
 

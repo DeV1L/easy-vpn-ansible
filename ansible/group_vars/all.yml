@@ -1,4 +1,5 @@
 ---
+wireguard_docker_image: "linuxserver/wireguard"
 wireguard_port: 51820
 wireguard_vpn_subnet: "10.13.13.0/24"
 wireguard_dns_servers: "1.1.1.1"
@@ -8,4 +9,5 @@ puid: 1000
 pgid: 1000
 tz: "Etc/UTC"
 
-vless_reality_sni: "www.microsoft.com"
+vless_docker_image: "myelectronix/xtls-reality:latest"
+vless_sni: "www.microsoft.com"

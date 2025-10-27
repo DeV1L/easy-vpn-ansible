@@ -20,4 +20,4 @@ group_vars/all/vault.yml.unencrypted # Example if you keep unencrypted versions 
 Thumbs.db
 
 # Configs
-ansible/client_configs/wireguard/*
+ansible/client_configs/*
