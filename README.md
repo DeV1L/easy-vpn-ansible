@@ -1,6 +1,6 @@
 # Easy-VPN
 
-This project provides Ansible playbooks to set up a Debian/Ubuntu VPS with basic server initialization, a WireGuard VPN server, and a VLESS server running in Docker containers.
+This project provides Ansible playbooks to set up a Debian/Ubuntu VPS with basic server initialization, a WireGuard VPN server, and a VLESS (XTLS-Reality) server running in Docker containers.
 
 ## Getting Started
 
@@ -8,7 +8,6 @@ This project provides Ansible playbooks to set up a Debian/Ubuntu VPS with basic
 
 - An Ansible control machine with the following packages installed:
   - `ansible` - Ansible automation tool
-  - `qrencode` - QR code generation utility (optional, for saving VLESS QR codes as PNG files)
   - SSH access to your Debian/Ubuntu VPS.
 
 #### Install Prerequisites on Ubuntu/Debian:
@@ -17,21 +16,16 @@ This project provides Ansible playbooks to set up a Debian/Ubuntu VPS with basic
 sudo apt update
 sudo apt install -y ansible
 
-# Install qrencode (optional - for generating VLESS QR code PNG files)
-sudo apt install -y qrencode
 ```
 
 #### Install Prerequisites on macOS:
 ```bash
 # Install Ansible using Homebrew
 brew install ansible
-
-# Install qrencode using Homebrew (optional)
-brew install qrencode
 ```
 
 #### Install Prerequisites on Other Systems:
-For other operating systems, follow the [official Ansible installation guide](https://docs.ansible.com/ansible/latest/installation_guide/index.html) and install `qrencode` using your system's package manager if you want QR code PNG generation.
+For other operating systems, follow the [official Ansible installation guide](https://docs.ansible.com/ansible/latest/installation_guide/index.html). QR codes are generated inside the container, so no additional QR code packages are needed on the control machine.
 
 ### Usage
 
@@ -107,10 +101,16 @@ This role sets up a WireGuard VPN server using the `linuxserver/wireguard` Docke
 **Note:** The WireGuard container generates client configuration files with the naming pattern `peer_{{ client_name }}/peer_{{ client_name }}.conf`.
 
 After running the configuration tasks, the client configuration file and QR code will be saved locally in the `ansible/client_configs/` directory:
-- `peer1.conf` - WireGuard client configuration file
-- `peer1.png` - QR code for easy mobile client setup
 
-### `vless`
+**WireGuard Files:**
+- `wireguard/peer1.conf` - WireGuard client configuration file
+- `wireguard/peer1.png` - QR code for easy mobile client setup
+
+**VLESS Files:**
+- `vless/vless_client.conf` - VLESS client configuration URL
+- `vless/client_qr.png` - QR code image for mobile client setup
+
+### `vless_server`
 
 This role sets up a VLESS server using the `myelectronix/xtls-reality` Docker image. It creates a secure proxy server that mimics HTTPS traffic and displays a client QR code for easy mobile setup. The role automatically generates a random SHORT_ID for security.
 
@@ -118,14 +118,16 @@ This role sets up a VLESS server using the `myelectronix/xtls-reality` Docker im
 - Automatically generates a unique SHORT_ID for each deployment
 - Uses port 443 for HTTPS traffic mimicry
 - Displays client QR code in the console output
-- Saves QR code as PNG file (if `qrencode` is installed on the control machine)
+- Generates QR code image inside the container
+- Copies QR code image to local machine
+- Saves client configuration as text file
 - Persistent configuration via Docker volume
 
 **Client Configuration Files:**
 After running the VLESS setup, you'll get:
-- VLESS client URL displayed in the console output
-- QR code shown in terminal for easy mobile scanning
-- PNG file saved to `client_configs/vless/vless_client.png` (if qrencode is available)
+- VLESS client URL saved to `client_configs/vless/vless_client.conf`
+- QR code image saved to `client_configs/vless/client_qr.png`
+- Client configuration displayed in console output
 
 ### Firewall Configuration
 
@@ -149,6 +151,8 @@ The following variables in `ansible/group_vars/all.yml` are used to configure th
 - `wireguard_config_dir`: The directory on the host to store the WireGuard configuration (default: `/etc/wireguard-docker`).
 
 **VLESS Variables:**
+- `vless_docker_image`: The Docker image for VLESS server (default: `myelectronix/xtls-reality:latest`).
+- `vless_config_dir`: The directory on the host to store the VLESS configuration (default: `/etc/vless-docker`).
 - `vless_sni`: The SNI (Server Name Indication) for TLS masking (default: `www.microsoft.com`).
 - **Note:** SHORT_ID is automatically generated at runtime for security.
 
