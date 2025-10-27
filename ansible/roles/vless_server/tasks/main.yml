@@ -64,7 +64,7 @@
     - configure
     - vless
 
-- name: Generate client QR code
+- name: Generate client QR code text
   ansible.builtin.shell:
     cmd: docker exec xtls-reality bash get-client-qr.sh
   register: client_qr_output
@@ -72,12 +72,20 @@
     - configure
     - vless
 
-- name: Display client QR code output
-  ansible.builtin.debug:
-    var: client_qr_output.stdout_lines
+- name: Generate client QR code image
+  ansible.builtin.shell:
+    cmd: docker exec xtls-reality qrencode -r /opt/xray/config/client_qr.txt -t PNG -o "/opt/xray/config/client_qr.png"
+  # register: vless_client_url
   tags:
     - configure
     - vless
+
+# - name: Display client QR code output
+#   ansible.builtin.debug:
+#     var: client_qr_output.stdout_lines
+#   tags:
+#     - configure
+#     - vless
 
 - name: Get VLESS client URL from container
   ansible.builtin.shell:
@@ -118,57 +126,19 @@
     - configure
     - vless
 
-- name: Generate QR code PNG from VLESS URL
+- name: Copy QR code image from container to remote host
   ansible.builtin.shell:
-    cmd: |
-      echo "{{ vless_client_url.stdout }}" | qrencode -t PNG -o "{{ playbook_dir }}/client_configs/vless/vless_client.png"
-  delegate_to: localhost
+    cmd: docker cp xtls-reality:/opt/xray/config/client_qr.png /tmp/client_qr.png
   run_once: true
-  become: no
   tags:
     - configure
     - vless
-  # ignore_errors: yes
 
-# - name: Check if QR code PNG was generated
-#   ansible.builtin.stat:
-#     path: "{{ playbook_dir }}/client_configs/vless/vless_client.png"
-#   register: qr_png_file
-#   delegate_to: localhost
-#   run_once: true
-#   become: no
-#   tags:
-#     - configure
-#     - vless
-
-# - name: Display QR code file location
-#   ansible.builtin.debug:
-#     msg: |
-
-#       📸 QR Code PNG saved to: {{ playbook_dir }}/client_configs/vless/vless_client.png
-#       📱 You can scan this file with mobile camera or QR code reader apps
-
-#   when: qr_png_file.stat.exists
-#   delegate_to: localhost
-#   run_once: true
-#   become: no
-#   tags:
-#     - configure
-#     - vless
-
-# - name: Install qrencode if not available (fallback method)
-#   ansible.builtin.shell:
-#     cmd: |
-#       # Check if qrencode is available
-#       if ! command -v qrencode &> /dev/null; then
-#         echo "⚠️  qrencode not found. Install it with: sudo apt-get install qrencode"
-#         echo "QR code PNG generation skipped"
-#       else
-#         echo "✅ qrencode is available"
-#       fi
-#   delegate_to: localhost
-#   run_once: true
-#   become: no
-#   tags:
-#     - configure
-#     - vless
+- name: Copy QR code from container to local file
+  ansible.builtin.fetch:
+    src: "/tmp/client_qr.png"
+    dest: "{{ playbook_dir }}/client_configs/vless/client_qr.png"
+    flat: yes
+  tags:
+    - configure
+    - vless
