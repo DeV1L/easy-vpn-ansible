@@ -157,6 +157,6 @@ The following variables in `ansible/group_vars/all.yml` are used to configure th
 - **Note:** SHORT_ID is automatically generated at runtime for security.
 
 **System Variables:**
-- `puid`: The user ID to run containers as (default: `1000`).
-- `pgid`: The group ID to run containers as (default: `1000`).
-- `tz`: The timezone for containers (default: `Etc/UTC`).
+- `wireguard_puid`: The user ID to run containers as (default: `1000`).
+- `wireguard_pgid`: The group ID to run containers as (default: `1000`).
+- `wireguard_tz`: The timezone for containers (default: `Etc/UTC`).

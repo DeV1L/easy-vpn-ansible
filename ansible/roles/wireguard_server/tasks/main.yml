@@ -24,9 +24,9 @@
       - "{{ wireguard_config_dir }}:/config"
       - "/lib/modules:/lib/modules:ro"
     env:
-      PUID: "{{ puid | string }}"
-      PGID: "{{ pgid | string }}"
-      TZ: "{{ tz }}"
+      PUID: "{{ wireguard_puid | string }}"
+      PGID: "{{ wireguard_pgid | string }}"
+      TZ: "{{ wireguard_tz }}"
       SERVERURL: "{{ ansible_host }}"
       SERVERPORT: "{{ wireguard_port | string }}"
       PEERS: "{{ wireguard_client_name }}"

@@ -18,7 +18,7 @@
   community.docker.docker_image:
     name: "{{ vless_docker_image }}"
     source: pull
-    tag: latest
+    tag: latest   ## TODO: doublecheck
   tags:
     - deploy
 
