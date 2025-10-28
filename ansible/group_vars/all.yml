@@ -13,3 +13,6 @@ vless_docker_image: "myelectronix/xtls-reality:latest"
 vless_config_dir: "/etc/vless-docker"
 vless_sni: "www.microsoft.com"
 vless_port: 443
+
+client_config_base_dir: "{{ playbook_dir }}/client_configs"
+client_config_server_dir: "{{ client_config_base_dir }}/{{ inventory_hostname }}"

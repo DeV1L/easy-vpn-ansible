@@ -42,13 +42,12 @@
   tags:
     - deploy
 
-- name: Create local client_configs directory
+- name: Create local client_configs directory for server
   ansible.builtin.file:
-    path: "{{ playbook_dir }}/client_configs/wireguard"
+    path: "{{ client_config_server_dir }}/wireguard"
     state: directory
     mode: '0755'
   delegate_to: localhost
-  run_once: true
   become: no
   tags:
     - deploy
@@ -56,10 +55,9 @@
 - name: Save client configuration to local file
   ansible.builtin.copy:
     content: "{{ client_config_file['content'] | b64decode }}"
-    dest: "{{ playbook_dir }}/client_configs/wireguard/{{ wireguard_client_name }}.conf"
+    dest: "{{ client_config_server_dir }}/wireguard/{{ wireguard_client_name }}.conf"
     mode: '0644'
   delegate_to: localhost
-  run_once: true
   become: no
   tags:
     - deploy
@@ -67,7 +65,7 @@
 - name: Copy QR code from container to local
   ansible.builtin.fetch:
     src: "{{ wireguard_config_dir }}/peer_{{ wireguard_client_name }}/peer_{{ wireguard_client_name }}.png"
-    dest: "{{ playbook_dir }}/client_configs/wireguard/{{ wireguard_client_name }}.png"
+    dest: "{{ client_config_server_dir }}/wireguard/{{ wireguard_client_name }}.png"
     flat: yes
   tags:
     - deploy
