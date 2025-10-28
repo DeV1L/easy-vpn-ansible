@@ -1,4 +1,10 @@
 ---
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: yes
+  tags:
+    - install
+
 - name: Install common packages
   ansible.builtin.apt:
     name:
@@ -15,7 +21,7 @@
     state: started
     enabled: yes
   tags:
-    - configure
+    - install
 
 - name: Enable IP forwarding
   ansible.posix.sysctl:
@@ -25,4 +31,9 @@
     state: present
     reload: yes
   tags:
-    - configure
+    - install
+
+- name: Configure firewall
+  include_tasks: firewall.yml
+  tags:
+  - install

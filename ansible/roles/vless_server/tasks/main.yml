@@ -5,24 +5,14 @@
   register: generated_short_id
   run_once: true
   tags:
-    - configure
-    - vless
+    - deploy
 
 - name: Set SHORT_ID fact
   ansible.builtin.set_fact:
     vless_short_id: "{{ generated_short_id.stdout }}"
   run_once: true
   tags:
-    - configure
-    - vless
-
-# - name: Display generated SHORT_ID
-#   ansible.builtin.debug:
-#     msg: "Generated SHORT_ID: {{ vless_short_id }}"
-#   run_once: true
-#   tags:
-#     - configure
-#     - vless
+    - deploy
 
 - name: Pull Docker image
   community.docker.docker_image:
@@ -30,15 +20,13 @@
     source: pull
     tag: latest
   tags:
-    - configure
-    - vless
+    - deploy
 
 - name: Create xtls-reality volume
   community.docker.docker_volume:
     name: xtls-reality-volume
   tags:
-    - configure
-    - vless
+    - deploy
 
 - name: Run VLESS server container
   community.docker.docker_container:
@@ -47,60 +35,41 @@
     state: started
     restart_policy: unless-stopped
     ports:
-      - "443:443"
+      - "443:{{ vless_port }}"
     volumes:
       - "xtls-reality-volume:/opt/xray/config"
     env:
       SNI: "{{ vless_sni }}"
       SHORT_ID: "{{ vless_short_id }}"
   tags:
-    - configure
-    - vless
+    - deploy
 
 - name: Wait for container to be ready
   ansible.builtin.pause:
     seconds: 10
   tags:
-    - configure
-    - vless
+    - deploy
 
 - name: Generate client QR code text
   ansible.builtin.shell:
     cmd: docker exec xtls-reality bash get-client-qr.sh
   register: client_qr_output
   tags:
-    - configure
-    - vless
+    - deploy
+
 
 - name: Generate client QR code image
   ansible.builtin.shell:
     cmd: docker exec xtls-reality qrencode -r /opt/xray/config/client_qr.txt -t PNG -o "/opt/xray/config/client_qr.png"
-  # register: vless_client_url
   tags:
-    - configure
-    - vless
-
-# - name: Display client QR code output
-#   ansible.builtin.debug:
-#     var: client_qr_output.stdout_lines
-#   tags:
-#     - configure
-#     - vless
+    - deploy
 
 - name: Get VLESS client URL from container
   ansible.builtin.shell:
     cmd: docker exec xtls-reality cat /opt/xray/config/client_qr.txt
   register: vless_client_url
   tags:
-    - configure
-    - vless
-
-# - name: Display VLESS client URL
-#   ansible.builtin.debug:
-#     msg: "Client config: {{ vless_client_url.stdout }}"
-#   tags:
-#     - configure
-#     - vless
+    - deploy
 
 - name: Create local client_configs directory
   ansible.builtin.file:
@@ -111,8 +80,7 @@
   run_once: true
   become: no
   tags:
-    - configure
-    - vless
+    - deploy
 
 - name: Save client configuration to local file
   ansible.builtin.copy:
@@ -123,16 +91,14 @@
   run_once: true
   become: no
   tags:
-    - configure
-    - vless
+    - deploy
 
 - name: Copy QR code image from container to remote host
   ansible.builtin.shell:
     cmd: docker cp xtls-reality:/opt/xray/config/client_qr.png /tmp/client_qr.png
   run_once: true
   tags:
-    - configure
-    - vless
+    - deploy
 
 - name: Copy QR code from container to local file
   ansible.builtin.fetch:
@@ -140,5 +106,4 @@
     dest: "{{ playbook_dir }}/client_configs/vless/client_qr.png"
     flat: yes
   tags:
-    - configure
-    - vless
+    - deploy

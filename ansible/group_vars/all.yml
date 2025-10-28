@@ -12,3 +12,4 @@ tz: "Etc/UTC"
 vless_docker_image: "myelectronix/xtls-reality:latest"
 vless_config_dir: "/etc/vless-docker"
 vless_sni: "www.microsoft.com"
+vless_port: 443

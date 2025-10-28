@@ -23,18 +23,17 @@
         name: server_init
       tags:
         - install
-        - configure
 
     - name: Include wireguard_server role
       ansible.builtin.include_role:
         name: wireguard_server
       tags:
-        - configure
+        - deploy
         - wireguard
 
     - name: Include vless_server role
       ansible.builtin.include_role:
         name: vless_server
       tags:
-        - configure
+        - deploy
         - vless
