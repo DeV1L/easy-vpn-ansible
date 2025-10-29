@@ -27,6 +27,34 @@ brew install ansible
 #### Install Prerequisites on Other Systems:
 For other operating systems, follow the [official Ansible installation guide](https://docs.ansible.com/ansible/latest/installation_guide/index.html). QR codes are generated inside the container, so no additional QR code packages are needed on the control machine.
 
+### Server Preparation
+
+Before running the Ansible playbook, prepare your new Ubuntu server:
+
+#### 2. Set Up SSH Key Authentication
+Copy your public key to the server:
+```bash
+ssh-copy-id your_username@YOUR_SERVER_IP
+```
+
+#### 3. Configure Passwordless Sudo (Required for Ansible)
+SSH into your server and configure passwordless sudo with one command:
+
+```bash
+# SSH to your server
+ssh your_username@YOUR_SERVER_IP
+
+# Configure passwordless sudo in one command
+echo "$(whoami) ALL=(ALL) NOPASSWD:ALL" | sudo -k tee /etc/sudoers.d/$(whoami)
+```
+
+**Test passwordless sudo:**
+```bash
+# Should run without asking for password
+sudo whoami
+# Expected output: root
+```
+
 ### Usage
 
 1.  **Navigate to the `ansible` directory:**
@@ -64,7 +92,7 @@ For other operating systems, follow the [official Ansible installation guide](ht
 
 5.  **Run the configuration tasks:**
 
-    This will configure the services and start the WireGuard and VLESS Docker containers. 
+    This will configure the services and start the WireGuard and VLESS Docker containers.
 
     ```bash
     ansible-playbook -i inventory.ini playbook.yml --tags "configure"
