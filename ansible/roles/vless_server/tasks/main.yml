@@ -94,11 +94,10 @@
 - name: Copy QR code image from container to remote host
   ansible.builtin.shell:
     cmd: docker cp xtls-reality:/opt/xray/config/client_qr.png /tmp/client_qr.png
-  run_once: true
   tags:
     - deploy
 
-- name: Copy QR code from container to local file
+- name: Copy QR code from remote host to local file
   ansible.builtin.fetch:
     src: "/tmp/client_qr.png"
     dest: "{{ client_config_server_dir }}/vless/client_qr.png"
