@@ -1,5 +1,18 @@
 ---
+wireguard_docker_image: "linuxserver/wireguard"
 wireguard_port: 51820
-wireguard_vpn_subnet: "10.0.0.0/24"
-wireguard_dns_servers: "1.1.1.1, 8.8.8.8"
-wireguard_client_name: "client1"
+wireguard_vpn_subnet: "10.13.13.0/24"
+wireguard_dns_servers: "1.1.1.1"
+wireguard_client_name: "peer1"
+wireguard_config_dir: "/etc/wireguard-docker"
+wireguard_puid: 1000
+wireguard_pgid: 1000
+wireguard_tz: "Etc/UTC"
+
+vless_docker_image: "myelectronix/xtls-reality:latest"
+vless_config_dir: "/etc/vless-docker"
+vless_sni: "www.microsoft.com"
+vless_port: 443
+
+client_config_base_dir: "{{ playbook_dir }}/client_configs"
+client_config_server_dir: "{{ client_config_base_dir }}/{{ inventory_hostname }}"
