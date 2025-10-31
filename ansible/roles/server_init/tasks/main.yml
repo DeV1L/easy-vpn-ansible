@@ -3,7 +3,7 @@
   ansible.builtin.apt:
     update_cache: yes
   tags:
-    - install
+    - init
 
 - name: Install common packages
   ansible.builtin.apt:
@@ -13,7 +13,7 @@
       - docker.io
     state: present
   tags:
-    - install
+    - init
 
 - name: Ensure Docker service is running and enabled
   ansible.builtin.systemd:
@@ -21,7 +21,7 @@
     state: started
     enabled: yes
   tags:
-    - install
+    - init
 
 - name: Enable IP forwarding
   ansible.posix.sysctl:
@@ -31,9 +31,9 @@
     state: present
     reload: yes
   tags:
-    - install
+    - init
 
 - name: Configure firewall
   include_tasks: firewall.yml
   tags:
-  - install
+  - init

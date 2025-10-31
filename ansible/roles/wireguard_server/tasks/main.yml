@@ -5,7 +5,7 @@
     state: directory
     mode: '0755'
   tags:
-    - deploy
+    - deploy_wireguard
 
 - name: Run Docker container
   community.docker.docker_container:
@@ -33,14 +33,14 @@
       PEERDNS: "{{ wireguard_dns_servers }}"
       INTERNAL_SUBNET: "{{ wireguard_vpn_subnet }}"
   tags:
-    - deploy
-
+    - deploy_wireguard
+    
 - name: Read client config file
   ansible.builtin.slurp:
     src: "{{ wireguard_config_dir }}/peer_{{ wireguard_client_name }}/peer_{{ wireguard_client_name }}.conf"
   register: client_config_file
   tags:
-    - deploy
+    - deploy_wireguard
 
 - name: Create local client_configs directory for server
   ansible.builtin.file:
@@ -50,7 +50,7 @@
   delegate_to: localhost
   become: no
   tags:
-    - deploy
+    - deploy_wireguard
 
 - name: Save client configuration to local file
   ansible.builtin.copy:
@@ -60,12 +60,13 @@
   delegate_to: localhost
   become: no
   tags:
-    - deploy
-
+    - deploy_wireguard
+    
 - name: Copy QR code from container to local
   ansible.builtin.fetch:
     src: "{{ wireguard_config_dir }}/peer_{{ wireguard_client_name }}/peer_{{ wireguard_client_name }}.png"
     dest: "{{ client_config_server_dir }}/wireguard/{{ wireguard_client_name }}.png"
     flat: yes
   tags:
-    - deploy
+    - deploy_wireguard
+    

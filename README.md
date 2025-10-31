@@ -87,7 +87,7 @@ sudo whoami
     This will install all the necessary packages on the server, including Docker.
 
     ```bash
-    ansible-playbook -i inventory.ini playbook.yml --tags "install"
+    ansible-playbook -i inventory.ini playbook.yml --tags "init"
     ```
 
 5.  **Run the configuration tasks:**
@@ -95,25 +95,25 @@ sudo whoami
     This will configure the services and start the WireGuard and VLESS Docker containers.
 
     ```bash
-    ansible-playbook -i inventory.ini playbook.yml --tags "configure"
+    ansible-playbook -i inventory.ini playbook.yml --tags "deploy_wireguard,deploy_vless"
     ```
 
     For a dry run:
 
     ```bash
-    ansible-playbook -C -D -i inventory.ini playbook.yml --tags "configure"
+    ansible-playbook -C -D -i inventory.ini playbook.yml --tags "deploy_wireguard,deploy_vless"
     ```
 
 6.  **Run specific services only:**
 
     - Run only WireGuard setup:
       ```bash
-      ansible-playbook -i inventory.ini playbook.yml --tags "wireguard"
+      ansible-playbook -i inventory.ini playbook.yml --tags "deploy_wireguard"
       ```
 
     - Run only VLESS setup:
       ```bash
-      ansible-playbook -i inventory.ini playbook.yml --tags "vless"
+      ansible-playbook -i inventory.ini playbook.yml --tags "deploy_vless"
       ```
 
 ## Roles

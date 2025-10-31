@@ -11,24 +11,32 @@
       - port: "{{ vless_port }}"
         proto: tcp
         description: "VLESS"
+  tags:
+    - init
 
 - name: Check if UFW is installed
   ansible.builtin.command: which ufw
   register: ufw_installed
   failed_when: false
   changed_when: false
+  tags:
+    - init
 
 - name: Check if firewalld is installed
   ansible.builtin.command: which firewall-cmd
   register: firewalld_installed
   failed_when: false
   changed_when: false
+  tags:
+    - init
 
 - name: Check if iptables is available
   ansible.builtin.command: which iptables
   register: iptables_installed
   failed_when: false
   changed_when: false
+  tags:
+    - init
 
 - name: Configure ports with UFW
   community.general.ufw:
@@ -38,6 +46,8 @@
     state: enabled
   loop: "{{ firewall_ports }}"
   when: ufw_installed.rc == 0
+  tags:
+    - init
 
 - name: Configure ports with firewalld
   ansible.posix.firewalld:
@@ -47,6 +57,8 @@
     immediate: yes
   loop: "{{ firewall_ports }}"
   when: firewalld_installed.rc == 0 and ufw_installed.rc != 0
+  tags:
+    - init
 
 - name: Configure ports with iptables
   ansible.builtin.iptables:
@@ -57,4 +69,5 @@
     comment: "Allow {{ item.description }} port {{ item.port }}/{{ item.proto }}"
   loop: "{{ firewall_ports }}"
   when: iptables_installed.rc == 0 and ufw_installed.rc != 0 and firewalld_installed.rc != 0
-
+  tags:
+    - init
