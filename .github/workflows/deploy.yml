@@ -1,0 +1,124 @@
+name: Deploy VPN Services
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_wireguard:
+        description: 'Deploy WireGuard'
+        required: true
+        default: false
+        type: boolean
+      deploy_vless:
+        description: 'Deploy VLESS'
+        required: true
+        default: false
+        type: boolean
+
+env:
+  ANSIBLE_HOST_KEY_CHECKING: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install Ansible and dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ansible
+          ansible-galaxy install -r ansible/collections/requirements.yml
+
+      - name: Create ansible.cfg
+        run: |
+          cat > ansible/ansible.cfg << 'EOF'
+          [defaults]
+          host_key_checking = False
+          private_key_file = ~/.ssh/id_rsa
+          inventory = ./inventory.ini
+          EOF
+
+      - name: Setup SSH agent and key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Setup inventory file
+        run: |
+          cd ansible
+          if [ -n "${{ vars.INVENTORY_CONTENT }}" ]; then
+            echo "${{ vars.INVENTORY_CONTENT }}" > inventory.ini
+          else
+            echo "Using default inventory.ini file"
+          fi
+          cat inventory.ini
+
+      - name: Set Ansible tags based on user selection
+        id: tags
+        run: |
+          TAGS=""
+          if [ "${{ github.event.inputs.deploy_wireguard }}" = "true" ]; then
+            TAGS="$TAGS,deploy_wireguard"
+          fi
+          if [ "${{ github.event.inputs.deploy_vless }}" = "true" ]; then
+            TAGS="$TAGS,deploy_vless"
+          fi
+
+          # Remove leading comma
+          TAGS=${TAGS#,}
+          echo "ansible_tags=$TAGS" >> $GITHUB_OUTPUT
+
+          if [ -z "$TAGS" ]; then
+            echo "No deployment options selected"
+            exit 1
+          fi
+
+          echo "Running with tags: $TAGS"
+
+      - name: Run Ansible playbook
+        run: |
+          cd ansible
+          ansible-playbook -i inventory.ini playbook.yml --tags "${{ steps.tags.outputs.ansible_tags }}" -v
+
+      - name: Create artifacts directory
+        run: |
+          mkdir -p artifacts/client-configs
+
+      - name: Find and copy client configuration files
+        run: |
+          # Look for common client config file patterns
+          find . -type f \( \
+            -name "*.conf" -o \
+            -name "client*" -o \
+            -name "qr*" -o \
+            -name "*.json" -o \
+            -name "*config*" \
+          \) -not -path "./.git/*" -not -path "./artifacts/*" | \
+          while read file; do
+            echo "Found config file: $file"
+            cp "$file" artifacts/client-configs/ 2>/dev/null || cp -r "$file" artifacts/client-configs/ 2>/dev/null || true
+          done
+
+      - name: List collected artifacts
+        run: |
+          echo "Collected client configuration files:"
+          find artifacts -type f -exec ls -la {} \; 2>/dev/null || echo "No artifacts found"
+
+      - name: Upload client configurations as artifacts
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: client-configurations-${{ github.run_number }}
+          path: artifacts/
+          retention-days: 30

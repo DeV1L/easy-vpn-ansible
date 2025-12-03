@@ -116,6 +116,63 @@ sudo whoami
       ansible-playbook -i inventory.ini playbook.yml --tags "deploy_vless"
       ```
 
+## GitHub Actions Deployment
+
+This project includes a GitHub Actions workflow that allows you to deploy the VPN services through the GitHub web interface, without needing to run Ansible commands locally.
+
+### Setup Requirements
+
+1. **SSH Private Key**: Add your SSH private key as a GitHub repository secret:
+   - Go to your repository Settings > Secrets and variables > Actions
+   - Click "New repository secret"
+   - Name: `SSH_PRIVATE_KEY`
+   - Value: Paste your complete SSH private key content
+
+2. **Inventory File (Optional)**: You can optionally set the inventory content as a GitHub variable:
+   - Go to Settings > Secrets and variables > Actions > Variables
+   - Click "New repository variable"
+   - Name: `INVENTORY_CONTENT`
+   - Value: The complete content of your inventory file (leave empty to use default `ansible/inventory.ini`)
+
+### Running the Deployment
+
+1. Navigate to the **Actions** tab in your GitHub repository
+2. Select **"Deploy VPN Services"** workflow from the list
+3. Click **"Run workflow"**
+4. Choose your deployment options:
+   - **Deploy WireGuard**: Check this to install WireGuard VPN service
+   - **Deploy VLESS**: Check this to install VLESS proxy service
+5. Click **"Run workflow"** to start the deployment
+
+### Deployment Options
+
+- **Deploy WireGuard**: Sets up WireGuard VPN server using the `deploy_wireguard` tag
+- **Deploy VLESS**: Sets up VLESS proxy server using the `deploy_vless` tag
+- You can select one or both services in a single run
+
+### Downloading Client Configurations
+
+After the deployment completes successfully:
+
+1. Go to the workflow run summary
+2. Click on the **Artifacts** section
+3. Download the `client-configurations-{run_number}` artifact
+4. Extract the ZIP file to access your client configurations
+
+The artifact will contain:
+- WireGuard client configuration files (.conf) and QR codes (.png)
+- VLESS client configuration files and QR codes
+- All files are organized in server-specific directories
+
+### Workflow Features
+
+- **Manual Trigger**: Workflow runs only when manually initiated
+- **Flexible Deployment**: Choose to deploy WireGuard, VLESS, or both
+- **SSH Authentication**: Secure key-based authentication using GitHub secrets
+- **Configurable Inventory**: Use custom inventory content or fall back to project default
+- **Artifact Collection**: Automatically collects and uploads client configuration files
+- **Error Handling**: Validates deployment options before execution
+
 ## Roles
 
 ### `server_init`
@@ -149,7 +206,7 @@ client_configs/
 **For multiple servers:** Each server gets its own subdirectory named after the server hostname/IP address:
 ```
 client_configs/
-├── 34.70.234.66/
+├── server1.example.com/
 │   ├── wireguard/
 │   │   ├── peer1.conf
 │   │   └── peer1.png
