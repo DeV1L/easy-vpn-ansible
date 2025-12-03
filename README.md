@@ -29,7 +29,7 @@ For other operating systems, follow the [official Ansible installation guide](ht
 
 ### Server Preparation
 
-Before running the Ansible playbook, prepare your new Ubuntu server:
+Before running the Ansible playbook, prepare your new server:
 
 #### 2. Set Up SSH Key Authentication
 Copy your public key to the server:
@@ -82,35 +82,12 @@ sudo whoami
 
     Replace `your_vps_ip_address` and `your_ssh_username` with your actual VPS IP and SSH username.
 
-<<<<<<< HEAD
-3.  **Run the installation tasks:**
+4.  **Run the server initialization tasks:**
 
-    This will install all the necessary packages on the server.
-
-    ```bash
-    ansible-playbook -i inventory.ini playbook.yml --tags "install"
-    ```
-
-4.  **Run the configuration tasks:**
-
-    This will configure the services. You can run this step with the `--check` flag for a dry run.
-
-    ```bash
-    ansible-playbook -i inventory.ini playbook.yml --tags "configure"
-    ```
-
-    For a dry run:
-
-    ```bash
-    ansible-playbook -C -D -i inventory.ini playbook.yml --tags "configure"
-=======
-4.  **Run the installation tasks:**
-
-    This will install all the necessary packages on the server, including Docker.
+    This will install all the necessary packages on the server, including Docker, and configure the system.
 
     ```bash
     ansible-playbook -i inventory.ini playbook.yml --tags "init"
->>>>>>> docker
     ```
 
 5.  **Run the configuration tasks:**
@@ -151,9 +128,6 @@ This role performs basic server setup and installs the following packages:
 
 ### `wireguard_server`
 
-<<<<<<< HEAD
-This role sets up a WireGuard VPN server, generates server and client keys, configures the server, enables IP forwarding, and prints the client configuration to the console. It uses variables defined in `ansible/group_vars/all.yml` for configurable options like port, VPN subnet, and DNS servers.
-=======
 This role sets up a WireGuard VPN server using the `linuxserver/wireguard` Docker image. It creates a configuration directory on the host, runs the container, and prints the client configuration to the console. It uses variables defined in `ansible/group_vars/all.yml` for configuration.
 
 **Note:** The WireGuard container generates client configuration files with the naming pattern `peer_{{ client_name }}/peer_{{ client_name }}.conf`.
@@ -261,4 +235,3 @@ The following variables in `ansible/group_vars/all.yml` are used to configure th
 **Client Configuration Variables:**
 - `client_config_base_dir`: Base directory for client configurations (default: `"{{ playbook_dir }}/client_configs"`)
 - `client_config_server_dir`: Server-specific directory (automatically set to `"{{ client_config_base_dir }}/{{ inventory_hostname }}"`)
->>>>>>> docker
