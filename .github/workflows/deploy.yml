@@ -67,7 +67,7 @@ jobs:
       - name: Set Ansible tags based on user selection
         id: tags
         run: |
-          TAGS=""
+          TAGS="init"
           if [ "${{ github.event.inputs.deploy_wireguard }}" = "true" ]; then
             TAGS="$TAGS,deploy_wireguard"
           fi
