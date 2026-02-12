@@ -261,12 +261,11 @@ The `{{ inventory_hostname }}` will be replaced with the actual server IP addres
 
 ### `mtproxy_server`
 
-This role sets up a Telegram MTProxy server using the `nineseconds/mtg:2` Docker image — a comunity maintained MTProxy implementation with native fake TLS support. MTProxy allows Telegram users to bypass internet censorship by obfuscating their Telegram traffic. See the [official documentation](https://core.telegram.org/proxy) for more details.
+This role sets up a Telegram MTProxy server using the official `telegrammessenger/proxy` Docker image. MTProxy allows Telegram users to bypass internet censorship by obfuscating their Telegram traffic. See the [official documentation](https://core.telegram.org/proxy) for more details.
 
 **Features:**
-- Uses `mtg` v2 — a modern Go-based MTProxy with built-in fake TLS
 - Produces a `tg://proxy?...` link — open it directly in Telegram to connect
-- Uses fake TLS (`ee` prefix) — traffic mimics HTTPS to a configurable domain, making it nearly undetectable by DPI
+- Uses secure mode (`dd` prefix) with random padding for obfuscation
 
 **Client Configuration Files:**
 After running the MTProxy setup, you'll get:
@@ -311,9 +310,8 @@ The following variables in `ansible/group_vars/all.yml` are used to configure th
 - **Note:** SHORT_ID is automatically generated at runtime for security.
 
 **MTProxy Variables:**
-- `mtproxy_docker_image`: The Docker image for MTProxy server (default: `nineseconds/mtg:2`).
+- `mtproxy_docker_image`: The Docker image for MTProxy server (default: `telegrammessenger/proxy:latest`).
 - `mtproxy_port`: The TCP port for the MTProxy server (default: `8443`).
-- `mtproxy_fake_tls_domain`: The domain to mimic in fake TLS mode (default: `google.com`).
 - `mtproxy_config_dir`: The directory on the host to store the MTProxy configuration (default: `/etc/mtproxy-docker`).
 - **Note:** The proxy secret is auto-generated on first run and persisted in the config directory.
 

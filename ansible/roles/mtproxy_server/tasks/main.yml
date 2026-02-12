@@ -21,9 +21,9 @@
   tags:
     - deploy_mtproxy
 
-- name: Generate MTProxy secret with fake TLS
+- name: Generate MTProxy secret
   ansible.builtin.shell:
-    cmd: docker run --rm {{ mtproxy_docker_image }} generate-secret {{ mtproxy_fake_tls_domain }}
+    cmd: openssl rand -hex 16
   register: mtproxy_generated_secret
   when: not mtproxy_secret_file.stat.exists
   tags:
@@ -51,33 +51,24 @@
   tags:
     - deploy_mtproxy
 
-- name: Create MTProxy config file
-  ansible.builtin.copy:
-    content: |
-      secret = "{{ mtproxy_secret }}"
-      bind-to = "0.0.0.0:3128"
-    dest: "{{ mtproxy_config_dir }}/config.toml"
-    mode: '0600'
-  tags:
-    - deploy_mtproxy
-
 - name: Run MTProxy container
   community.docker.docker_container:
     name: mtproto-proxy
     image: "{{ mtproxy_docker_image }}"
     state: started
     restart_policy: unless-stopped
-    ports:
-      - "{{ mtproxy_port }}:3128"
+    published_ports:
+      - "{{ mtproxy_port }}:443"
     volumes:
-      - "{{ mtproxy_config_dir }}/config.toml:/config.toml:ro"
-    command: "run /config.toml"
+      - "{{ mtproxy_config_dir }}:/data"
+    env:
+      SECRET: "{{ mtproxy_secret }}"
   tags:
     - deploy_mtproxy
 
 - name: Build client proxy link
   ansible.builtin.set_fact:
-    mtproxy_client_link: "tg://proxy?server={{ ansible_host }}&port={{ mtproxy_port }}&secret={{ mtproxy_secret }}"
+    mtproxy_client_link: "tg://proxy?server={{ ansible_host }}&port={{ mtproxy_port }}&secret=dd{{ mtproxy_secret }}"
   tags:
     - deploy_mtproxy
 
