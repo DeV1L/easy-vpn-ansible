@@ -1,13 +1,16 @@
-# Easy-VPN
+# Easy-VPN-Ansible
 
-This project provides Ansible playbooks to set up a Debian/Ubuntu VPS with basic server initialization, a WireGuard VPN server, and a VLESS (XTLS-Reality) server running in Docker containers.
+This project provides Ansible playbooks for quickly setting up a VPS to bypass internet censorship. 
+The following roles can be set together or separately (all in Docker):
+- WireGuard VPN server
+- VLESS (XTLS-Reality) server
 
 ## Getting Started
 
-### Prerequisites
+### Control Machine
 
-- An Ansible control machine with the following packages installed:
-  - `ansible` - Ansible automation tool
+- An Ansible control machine with the following:
+  - `ansible` package installed
   - SSH access to your Debian/Ubuntu VPS.
 
 #### Install Prerequisites on Ubuntu/Debian:
@@ -27,7 +30,7 @@ brew install ansible
 #### Install Prerequisites on Other Systems:
 For other operating systems, follow the [official Ansible installation guide](https://docs.ansible.com/ansible/latest/installation_guide/index.html). QR codes are generated inside the container, so no additional QR code packages are needed on the control machine.
 
-### Server Preparation
+### Target Server (VPS)
 
 Before running the Ansible playbook, prepare your new server:
 
@@ -90,31 +93,29 @@ sudo whoami
     ansible-playbook -i inventory.ini playbook.yml --tags "init"
     ```
 
-5.  **Run the configuration tasks:**
+5.  **Deploy the necessary role:**
 
-    This will configure the services and start the WireGuard and VLESS Docker containers.
+    EXAMPLE: Run both WireGuard and VLESS Docker containers
 
     ```bash
     ansible-playbook -i inventory.ini playbook.yml --tags "deploy_wireguard,deploy_vless"
     ```
 
-    For a dry run:
-
-    ```bash
-    ansible-playbook -C -D -i inventory.ini playbook.yml --tags "deploy_wireguard,deploy_vless"
-    ```
-
-6.  **Run specific services only:**
-
-    - Run only WireGuard setup:
+    EXAMPLE: Run only WireGuard
       ```bash
       ansible-playbook -i inventory.ini playbook.yml --tags "deploy_wireguard"
       ```
 
-    - Run only VLESS setup:
+    EXAMPLE: Run only VLESS
       ```bash
       ansible-playbook -i inventory.ini playbook.yml --tags "deploy_vless"
       ```
+
+    EXAMPLE: A dry run:
+    ```bash
+    ansible-playbook -C -D -i inventory.ini playbook.yml --tags "deploy_wireguard,deploy_vless"
+    ```
+
 
 ## GitHub Actions Deployment
 
@@ -173,7 +174,7 @@ The artifact will contain:
 - **Artifact Collection**: Automatically collects and uploads client configuration files
 - **Error Handling**: Validates deployment options before execution
 
-## Roles
+## Ansible Roles
 
 ### `server_init`
 
