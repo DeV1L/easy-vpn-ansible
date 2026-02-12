@@ -13,6 +13,11 @@ on:
         required: true
         default: false
         type: boolean
+      deploy_mtproxy:
+        description: 'Deploy MTProxy (Telegram)'
+        required: true
+        default: false
+        type: boolean
 
 env:
   ANSIBLE_HOST_KEY_CHECKING: false
@@ -34,7 +39,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install ansible
-          ansible-galaxy install -r ansible/collections/requirements.yml
+          ansible-galaxy collection install -r ansible/collections/requirements.yml
 
       - name: Create ansible.cfg
         run: |
@@ -67,23 +72,24 @@ jobs:
       - name: Set Ansible tags based on user selection
         id: tags
         run: |
-          TAGS="init"
+          DEPLOY_TAGS=""
           if [ "${{ github.event.inputs.deploy_wireguard }}" = "true" ]; then
-            TAGS="$TAGS,deploy_wireguard"
+            DEPLOY_TAGS="$DEPLOY_TAGS,deploy_wireguard"
           fi
           if [ "${{ github.event.inputs.deploy_vless }}" = "true" ]; then
-            TAGS="$TAGS,deploy_vless"
+            DEPLOY_TAGS="$DEPLOY_TAGS,deploy_vless"
+          fi
+          if [ "${{ github.event.inputs.deploy_mtproxy }}" = "true" ]; then
+            DEPLOY_TAGS="$DEPLOY_TAGS,deploy_mtproxy"
           fi
 
-          # Remove leading comma
-          TAGS=${TAGS#,}
-          echo "ansible_tags=$TAGS" >> $GITHUB_OUTPUT
-
-          if [ -z "$TAGS" ]; then
-            echo "No deployment options selected"
+          if [ -z "$DEPLOY_TAGS" ]; then
+            echo "::error::No deployment options selected. Please select at least one service to deploy."
             exit 1
           fi
 
+          TAGS="init${DEPLOY_TAGS}"
+          echo "ansible_tags=$TAGS" >> $GITHUB_OUTPUT
           echo "Running with tags: $TAGS"
 
       - name: Run Ansible playbook
@@ -91,34 +97,10 @@ jobs:
           cd ansible
           ansible-playbook -i inventory.ini playbook.yml --tags "${{ steps.tags.outputs.ansible_tags }}" -v
 
-      - name: Create artifacts directory
-        run: |
-          mkdir -p artifacts/client-configs
-
-      - name: Find and copy client configuration files
-        run: |
-          # Look for common client config file patterns
-          find . -type f \( \
-            -name "*.conf" -o \
-            -name "client*" -o \
-            -name "qr*" -o \
-            -name "*.json" -o \
-            -name "*config*" \
-          \) -not -path "./.git/*" -not -path "./artifacts/*" | \
-          while read file; do
-            echo "Found config file: $file"
-            cp "$file" artifacts/client-configs/ 2>/dev/null || cp -r "$file" artifacts/client-configs/ 2>/dev/null || true
-          done
-
-      - name: List collected artifacts
-        run: |
-          echo "Collected client configuration files:"
-          find artifacts -type f -exec ls -la {} \; 2>/dev/null || echo "No artifacts found"
-
       - name: Upload client configurations as artifacts
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: client-configurations-${{ github.run_number }}
-          path: artifacts/
+          path: ansible/client_configs/
           retention-days: 30

@@ -4,12 +4,13 @@ This project provides Ansible playbooks for quickly setting up a VPS to bypass i
 The following roles can be set together or separately (all in Docker):
 - WireGuard VPN server
 - VLESS (XTLS-Reality) server
+- Telegram proxy (MTProxy)
 
 After a successful deployment, client configuration files are saved locally under `ansible/client_configs`
 
 ## Getting Started
 
-### Control Machine
+### Control Machine (your laptop)
 
 - An Ansible control machine with the following:
   - `ansible` package installed
@@ -28,9 +29,6 @@ sudo apt install -y ansible
 # Install Ansible using Homebrew
 brew install ansible
 ```
-
-#### Install Prerequisites on Other Systems:
-For other operating systems, follow the [official Ansible installation guide](https://docs.ansible.com/ansible/latest/installation_guide/index.html).
 
 ### Target Server (VPS)
 
@@ -97,10 +95,10 @@ sudo whoami
 
 5.  **Deploy the necessary role:**
 
-    EXAMPLE: Run both WireGuard and VLESS Docker containers
+    EXAMPLE: Run all services
 
     ```bash
-    ansible-playbook -i inventory.ini playbook.yml --tags "deploy_wireguard,deploy_vless"
+    ansible-playbook -i inventory.ini playbook.yml --tags "deploy_wireguard,deploy_vless,deploy_mtproxy"
     ```
 
     EXAMPLE: Run only WireGuard
@@ -113,9 +111,14 @@ sudo whoami
       ansible-playbook -i inventory.ini playbook.yml --tags "deploy_vless"
       ```
 
+    EXAMPLE: Run only MTProxy (Telegram)
+      ```bash
+      ansible-playbook -i inventory.ini playbook.yml --tags "deploy_mtproxy"
+      ```
+
     EXAMPLE: A dry run:
     ```bash
-    ansible-playbook -C -D -i inventory.ini playbook.yml --tags "deploy_wireguard,deploy_vless"
+    ansible-playbook -C -D -i inventory.ini playbook.yml --tags "deploy_wireguard,deploy_vless,deploy_mtproxy"
     ```
 
 
@@ -145,13 +148,15 @@ This project includes a GitHub Actions workflow that allows you to deploy the VP
 4. Choose your deployment options:
    - **Deploy WireGuard**: Check this to install WireGuard VPN service
    - **Deploy VLESS**: Check this to install VLESS proxy service
+   - **Deploy MTProxy**: Check this to install Telegram MTProxy service
 5. Click **"Run workflow"** to start the deployment
 
 ### Deployment Options
 
 - **Deploy WireGuard**: Sets up WireGuard VPN server using the `deploy_wireguard` tag
 - **Deploy VLESS**: Sets up VLESS proxy server using the `deploy_vless` tag
-- You can select one or both services in a single run
+- **Deploy MTProxy**: Sets up Telegram MTProxy server using the `deploy_mtproxy` tag
+- You can select any combination of services in a single run
 
 ### Downloading Client Configurations
 
@@ -165,12 +170,13 @@ After the deployment completes successfully:
 The artifact will contain:
 - WireGuard client configuration files (.conf) and QR codes (.png)
 - VLESS client configuration files and QR codes
+- MTProxy client configuration files (tg:// proxy links)
 - All files are organized in server-specific directories
 
 ### Workflow Features
 
 - **Manual Trigger**: Workflow runs only when manually initiated
-- **Flexible Deployment**: Choose to deploy WireGuard, VLESS, or both
+- **Flexible Deployment**: Choose to deploy WireGuard, VLESS, MTProxy, or any combination
 - **SSH Authentication**: Secure key-based authentication using GitHub secrets
 - **Configurable Inventory**: Use custom inventory content or fall back to project default
 - **Artifact Collection**: Automatically collects and uploads client configuration files
@@ -201,9 +207,11 @@ client_configs/
     ├── wireguard/
     │   ├── peer1.conf - WireGuard client configuration file
     │   └── peer1.png - QR code for easy mobile client setup
-    └── vless/
-        ├── vless_client.conf - VLESS client configuration URL
-        └── client_qr.png - QR code image for mobile client setup
+    ├── vless/
+    │   ├── vless_client.conf - VLESS client configuration URL
+    │   └── client_qr.png - QR code image for mobile client setup
+    └── mtproxy/
+        └── mtproxy_client.conf - tg://proxy link for Telegram
 ```
 
 **For multiple servers:** Each server gets its own subdirectory named after the server hostname/IP address:
@@ -213,23 +221,21 @@ client_configs/
 │   ├── wireguard/
 │   │   ├── peer1.conf
 │   │   └── peer1.png
-│   └── vless/
-│       ├── vless_client.conf
-│       └── client_qr.png
+│   ├── vless/
+│   │   ├── vless_client.conf
+│   │   └── client_qr.png
+│   └── mtproxy/
+│       └── mtproxy_client.conf
 ├── server2.example.com/
 │   ├── wireguard/
 │   │   ├── peer1.conf
 │   │   └── peer1.png
-│   └── vless/
-│       ├── vless_client.conf
-│       └── client_qr.png
-└── server3.example.com/
-    ├── wireguard/
-    │   ├── peer1.conf
-    │   └── peer1.png
-    └── vless/
-        ├── vless_client.conf
-        └── client_qr.png
+│   ├── vless/
+│   │   ├── vless_client.conf
+│   │   └── client_qr.png
+│   └── mtproxy/
+│       └── mtproxy_client.conf
+└── ...
 ```
 
 ### `vless_server`
@@ -253,9 +259,25 @@ After running the VLESS setup, you'll get:
 
 The `{{ inventory_hostname }}` will be replaced with the actual server IP address or hostname from your inventory file.
 
+### `mtproxy_server`
+
+This role sets up a Telegram MTProxy server using the `nineseconds/mtg:2` Docker image — a comunity maintained MTProxy implementation with native fake TLS support. MTProxy allows Telegram users to bypass internet censorship by obfuscating their Telegram traffic. See the [official documentation](https://core.telegram.org/proxy) for more details.
+
+**Features:**
+- Uses `mtg` v2 — a modern Go-based MTProxy with built-in fake TLS
+- Produces a `tg://proxy?...` link — open it directly in Telegram to connect
+- Uses fake TLS (`ee` prefix) — traffic mimics HTTPS to a configurable domain, making it nearly undetectable by DPI
+
+**Client Configuration Files:**
+After running the MTProxy setup, you'll get:
+- Proxy link saved to `client_configs/{{ inventory_hostname }}/mtproxy/mtproxy_client.conf`
+- The link is also displayed in the Ansible console output
+
+To connect, open the `tg://proxy?...` link on your device, or manually enter the server, port, and secret in Telegram under *Settings > Data and Storage > Proxy*.
+
 ### Firewall Configuration
 
-The firewall configuration automatically handles both WireGuard and VLESS ports. It supports multiple firewall tools and uses existing ones without installing additional packages:
+The firewall configuration automatically handles WireGuard, VLESS, and MTProxy ports. It supports multiple firewall tools and uses existing ones without installing additional packages:
 
 - **UFW**: If UFW is already installed, it will be enabled and configured
 - **firewalld**: If firewalld is available, it will be used instead of UFW
@@ -265,6 +287,7 @@ The firewall configuration automatically handles both WireGuard and VLESS ports.
 **Ports configured:**
 - WireGuard port (default: 51820/UDP)
 - VLESS port (default: 443/TCP)
+- MTProxy port (default: 8443/TCP)
 
 **Note:** The VLESS server uses port 443 (HTTPS), which is typically already open on most systems, but the firewall role will ensure it's accessible if needed.
 
@@ -286,6 +309,13 @@ The following variables in `ansible/group_vars/all.yml` are used to configure th
 - `vless_sni`: The SNI (Server Name Indication) for TLS masking (default: `www.microsoft.com`).
 - `vless_port`: The TCP port for the VLESS server (default: `443`).
 - **Note:** SHORT_ID is automatically generated at runtime for security.
+
+**MTProxy Variables:**
+- `mtproxy_docker_image`: The Docker image for MTProxy server (default: `nineseconds/mtg:2`).
+- `mtproxy_port`: The TCP port for the MTProxy server (default: `8443`).
+- `mtproxy_fake_tls_domain`: The domain to mimic in fake TLS mode (default: `google.com`).
+- `mtproxy_config_dir`: The directory on the host to store the MTProxy configuration (default: `/etc/mtproxy-docker`).
+- **Note:** The proxy secret is auto-generated on first run and persisted in the config directory.
 
 **System Variables:**
 - `wireguard_puid`: The user ID to run WireGuard container as (default: `1000`).
