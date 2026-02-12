@@ -5,6 +5,8 @@ The following roles can be set together or separately (all in Docker):
 - WireGuard VPN server
 - VLESS (XTLS-Reality) server
 
+After a successful deployment, client configuration files are saved locally under `ansible/client_configs`
+
 ## Getting Started
 
 ### Control Machine
@@ -28,7 +30,7 @@ brew install ansible
 ```
 
 #### Install Prerequisites on Other Systems:
-For other operating systems, follow the [official Ansible installation guide](https://docs.ansible.com/ansible/latest/installation_guide/index.html). QR codes are generated inside the container, so no additional QR code packages are needed on the control machine.
+For other operating systems, follow the [official Ansible installation guide](https://docs.ansible.com/ansible/latest/installation_guide/index.html).
 
 ### Target Server (VPS)
 
