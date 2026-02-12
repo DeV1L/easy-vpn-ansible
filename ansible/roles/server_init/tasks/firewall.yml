@@ -11,6 +11,9 @@
       - port: "{{ vless_port }}"
         proto: tcp
         description: "VLESS"
+      - port: "{{ mtproxy_port }}"
+        proto: tcp
+        description: "MTProxy"
   tags:
     - init
 

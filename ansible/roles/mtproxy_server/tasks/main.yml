@@ -1,0 +1,108 @@
+---
+- name: Remove old MTProxy container if exists
+  community.docker.docker_container:
+    name: mtproto-proxy
+    state: absent
+  tags:
+    - deploy_mtproxy
+
+- name: Create MTProxy config directory
+  ansible.builtin.file:
+    path: "{{ mtproxy_config_dir }}"
+    state: directory
+    mode: '0755'
+  tags:
+    - deploy_mtproxy
+
+- name: Check if MTProxy secret already exists
+  ansible.builtin.stat:
+    path: "{{ mtproxy_config_dir }}/secret"
+  register: mtproxy_secret_file
+  tags:
+    - deploy_mtproxy
+
+- name: Generate MTProxy secret with fake TLS
+  ansible.builtin.shell:
+    cmd: docker run --rm {{ mtproxy_docker_image }} generate-secret {{ mtproxy_fake_tls_domain }}
+  register: mtproxy_generated_secret
+  when: not mtproxy_secret_file.stat.exists
+  tags:
+    - deploy_mtproxy
+
+- name: Save MTProxy secret to file
+  ansible.builtin.copy:
+    content: "{{ mtproxy_generated_secret.stdout | trim }}"
+    dest: "{{ mtproxy_config_dir }}/secret"
+    mode: '0600'
+  when: not mtproxy_secret_file.stat.exists
+  tags:
+    - deploy_mtproxy
+
+- name: Read MTProxy secret from file
+  ansible.builtin.slurp:
+    src: "{{ mtproxy_config_dir }}/secret"
+  register: mtproxy_secret_slurp
+  tags:
+    - deploy_mtproxy
+
+- name: Set proxy secret fact
+  ansible.builtin.set_fact:
+    mtproxy_secret: "{{ mtproxy_secret_slurp.content | b64decode | trim }}"
+  tags:
+    - deploy_mtproxy
+
+- name: Create MTProxy config file
+  ansible.builtin.copy:
+    content: |
+      secret = "{{ mtproxy_secret }}"
+      bind-to = "0.0.0.0:3128"
+    dest: "{{ mtproxy_config_dir }}/config.toml"
+    mode: '0600'
+  tags:
+    - deploy_mtproxy
+
+- name: Run MTProxy container
+  community.docker.docker_container:
+    name: mtproto-proxy
+    image: "{{ mtproxy_docker_image }}"
+    state: started
+    restart_policy: unless-stopped
+    ports:
+      - "{{ mtproxy_port }}:3128"
+    volumes:
+      - "{{ mtproxy_config_dir }}/config.toml:/config.toml:ro"
+    command: "run /config.toml"
+  tags:
+    - deploy_mtproxy
+
+- name: Build client proxy link
+  ansible.builtin.set_fact:
+    mtproxy_client_link: "tg://proxy?server={{ ansible_host }}&port={{ mtproxy_port }}&secret={{ mtproxy_secret }}"
+  tags:
+    - deploy_mtproxy
+
+- name: Display client proxy link
+  ansible.builtin.debug:
+    msg: "MTProxy client link: {{ mtproxy_client_link }}"
+  tags:
+    - deploy_mtproxy
+
+- name: Create local client_configs directory for server
+  ansible.builtin.file:
+    path: "{{ client_config_server_dir }}/mtproxy"
+    state: directory
+    mode: '0755'
+  delegate_to: localhost
+  become: no
+  tags:
+    - deploy_mtproxy
+
+- name: Save client configuration to local file
+  ansible.builtin.copy:
+    content: "{{ mtproxy_client_link }}"
+    dest: "{{ client_config_server_dir }}/mtproxy/mtproxy_client.conf"
+    mode: '0644'
+  delegate_to: localhost
+  become: no
+  tags:
+    - deploy_mtproxy

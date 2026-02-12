@@ -14,5 +14,10 @@ vless_config_dir: "/etc/vless-docker"
 vless_sni: "www.microsoft.com"
 vless_port: 443
 
+mtproxy_docker_image: "nineseconds/mtg:2"
+mtproxy_port: 8443
+mtproxy_fake_tls_domain: "google.com"
+mtproxy_config_dir: "/etc/mtproxy-docker"
+
 client_config_base_dir: "{{ playbook_dir }}/client_configs"
 client_config_server_dir: "{{ client_config_base_dir }}/{{ inventory_hostname }}"

@@ -35,3 +35,9 @@
         name: vless_server
       tags:
         - deploy_vless
+
+    - name: Include mtproxy_server role
+      ansible.builtin.include_role:
+        name: mtproxy_server
+      tags:
+        - deploy_mtproxy
