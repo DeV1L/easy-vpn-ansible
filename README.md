@@ -143,7 +143,7 @@ This project includes a GitHub Actions workflow that allows you to deploy the VP
 ### Running the Deployment
 
 1. Navigate to the **Actions** tab in your GitHub repository
-2. Select **"Deploy VPN Services"** workflow from the list
+2. Select **"Deploy services"** workflow from the list
 3. Click **"Run workflow"**
 4. Choose your deployment options:
    - **Deploy WireGuard**: Check this to install WireGuard VPN service
@@ -261,18 +261,19 @@ The `{{ inventory_hostname }}` will be replaced with the actual server IP addres
 
 ### `mtproxy_server`
 
-This role sets up a Telegram MTProxy server using the official `telegrammessenger/proxy` Docker image. MTProxy allows Telegram users to bypass internet censorship by obfuscating their Telegram traffic. See the [official documentation](https://core.telegram.org/proxy) for more details.
+This role sets up a Telegram MTProxy server using the community `uppal/telemt-docker` image, which runs the `telemt` proxy in Fake TLS mode. MTProxy allows Telegram users to bypass internet censorship by obfuscating their Telegram traffic. See the [official documentation](https://core.telegram.org/proxy) for more details.
 
 **Features:**
 - Produces a `tg://proxy?...` link — open it directly in Telegram to connect
-- Uses secure mode (`dd` prefix) with random padding for obfuscation
+- Uses Fake TLS mode (`ee` prefix) with SNI fronting for stronger traffic camouflage
+- Persists the MTProxy user secret on the VPS and generates a `telemt.toml` config automatically
 
 **Client Configuration Files:**
 After running the MTProxy setup, you'll get:
 - Proxy link saved to `client_configs/{{ inventory_hostname }}/mtproxy/mtproxy_client.conf`
 - The link is also displayed in the Ansible console output
 
-To connect, open the `tg://proxy?...` link on your device, or manually enter the server, port, and secret in Telegram under *Settings > Data and Storage > Proxy*.
+To connect, open the `tg://proxy?...` link on your device, or manually enter the server, port, and Fake TLS secret in Telegram under *Settings > Data and Storage > Proxy*.
 
 ### Firewall Configuration
 
@@ -310,10 +311,11 @@ The following variables in `ansible/group_vars/all.yml` are used to configure th
 - **Note:** SHORT_ID is automatically generated at runtime for security.
 
 **MTProxy Variables:**
-- `mtproxy_docker_image`: The Docker image for MTProxy server (default: `telegrammessenger/proxy:latest`).
+- `mtproxy_docker_image`: The Docker image for MTProxy server (default: `uppal/telemt-docker:latest`).
 - `mtproxy_port`: The TCP port for the MTProxy server (default: `8443`).
 - `mtproxy_config_dir`: The directory on the host to store the MTProxy configuration (default: `/etc/mtproxy-docker`).
-- **Note:** The proxy secret is auto-generated on first run and persisted in the config directory.
+- `mtproxy_tls_domain`: The Fake TLS SNI domain embedded into the client secret (default: `www.cloudflare.com`).
+- **Note:** The proxy secret is auto-generated on first run, persisted in the config directory, and combined with the SNI to produce an `ee...` Fake TLS client secret.
 
 **System Variables:**
 - `wireguard_puid`: The user ID to run WireGuard container as (default: `1000`).

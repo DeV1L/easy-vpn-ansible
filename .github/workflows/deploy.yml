@@ -1,4 +1,4 @@
-name: Deploy VPN Services
+name: Deploy services
 
 on:
   workflow_dispatch:

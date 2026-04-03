@@ -1,0 +1,40 @@
+[general.modes]
+classic = false
+secure = false
+tls = true
+
+[general.links]
+show = ["telegram"]
+public_host = "{{ ansible_host | default(inventory_hostname) }}"
+public_port = {{ mtproxy_port }}
+
+[network]
+ipv4 = true
+ipv6 = false
+prefer = 4
+
+[server]
+port = {{ mtproxy_port }}
+listen_addr_ipv4 = "0.0.0.0"
+listen_addr_ipv6 = "::"
+
+[timeouts]
+client_handshake = 30
+tg_connect = 10
+client_keepalive = 60
+client_ack = 300
+me_one_retry = 12
+me_one_timeout_ms = 1200
+
+[censorship]
+tls_domain = "{{ mtproxy_tls_domain }}"
+mask = true
+mask_port = 443
+fake_cert_len = 2048
+
+[access]
+replay_check_len = 65536
+ignore_time_skew = false
+
+[access.users]
+telegram = "{{ mtproxy_secret }}"
