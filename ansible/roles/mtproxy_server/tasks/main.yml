@@ -51,6 +51,23 @@
   tags:
     - deploy_mtproxy
 
+- name: Encode Fake TLS domain as hex
+  ansible.builtin.command:
+    cmd: xxd -p -c 256
+    stdin: "{{ mtproxy_tls_domain }}"
+  register: mtproxy_tls_domain_hex
+  changed_when: false
+  tags:
+    - deploy_mtproxy
+
+- name: Render Telemt configuration
+  ansible.builtin.template:
+    src: telemt.toml.j2
+    dest: "{{ mtproxy_config_dir }}/telemt.toml"
+    mode: '0644'
+  tags:
+    - deploy_mtproxy
+
 - name: Run MTProxy container
   community.docker.docker_container:
     name: mtproto-proxy
@@ -58,17 +75,17 @@
     state: started
     restart_policy: unless-stopped
     published_ports:
-      - "{{ mtproxy_port }}:443"
+      - "{{ mtproxy_port }}:{{ mtproxy_port }}"
     volumes:
-      - "{{ mtproxy_config_dir }}:/data"
-    env:
-      SECRET: "{{ mtproxy_secret }}"
+      - "{{ mtproxy_config_dir }}/telemt.toml:/etc/telemt.toml:ro"
+    capabilities:
+      - NET_BIND_SERVICE
   tags:
     - deploy_mtproxy
 
 - name: Build client proxy link
   ansible.builtin.set_fact:
-    mtproxy_client_link: "tg://proxy?server={{ ansible_host }}&port={{ mtproxy_port }}&secret=dd{{ mtproxy_secret }}"
+    mtproxy_client_link: "tg://proxy?server={{ ansible_host | default(inventory_hostname) }}&port={{ mtproxy_port }}&secret=ee{{ mtproxy_secret }}{{ mtproxy_tls_domain_hex.stdout | trim }}"
   tags:
     - deploy_mtproxy
 
